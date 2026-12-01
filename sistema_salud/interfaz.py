@@ -4,7 +4,6 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from datetime import date, timedelta
 
-from sistema_salud.centro_salud import CentroSalud
 from sistema_salud.modelos import AREAS
 
 
@@ -12,12 +11,15 @@ NOMBRE_CENTRO = "Puesto de Salud Nuevo Amanecer"
 
 
 class AplicacionSalud(tk.Tk):
-    def __init__(self):
+    """Ventana principal. Recibe el servicio y los reportes ya creados."""
+
+    def __init__(self, centro, reportes, avisos=()):
         super().__init__()
         self.title(NOMBRE_CENTRO + " | Sistema de gestión")
         self.geometry("1080x700")
         self.minsize(900, 600)
-        self.centro = CentroSalud()
+        self.centro = centro
+        self.reportes = reportes
 
         titulo = ttk.Label(self, text=NOMBRE_CENTRO, font=("Arial", 17, "bold"))
         titulo.pack(pady=(12, 2))
@@ -31,7 +33,10 @@ class AplicacionSalud(tk.Tk):
         self._crear_pestana_personal()
         self._crear_pestana_citas()
         self._crear_pestana_atenciones()
+        ttk.Label(self, text="Los datos se guardan automáticamente en la carpeta data/ (archivos TXT).").pack(pady=(0, 8))
         self._actualizar_listas()
+        if avisos:
+            messagebox.showwarning("Datos con problemas", "\n".join(avisos), parent=self)
 
     def _crear_pestana_pacientes(self):
         pestana = ttk.Frame(self.pestanas, padding=12)
@@ -48,7 +53,8 @@ class AplicacionSalud(tk.Tk):
         botones = ttk.Frame(formulario)
         botones.grid(row=2, column=0, columnspan=4, sticky="w", pady=(8, 0))
         ttk.Button(botones, text="Registrar paciente", command=self._registrar_paciente).pack(side="left", padx=(0, 8))
-        ttk.Button(botones, text="Actualizar seleccionado", command=self._actualizar_paciente).pack(side="left")
+        ttk.Button(botones, text="Actualizar seleccionado", command=self._actualizar_paciente).pack(side="left", padx=(0, 8))
+        ttk.Button(botones, text="Buscar por DNI", command=self._buscar_por_dni).pack(side="left")
         ttk.Label(
             formulario,
             text="Para actualizar, seleccione una fila y complete los datos. El DNI puede dejarse vacío para conservarlo.",
@@ -66,7 +72,7 @@ class AplicacionSalud(tk.Tk):
         formulario.pack(fill="x", pady=(0, 10))
         self.ent_personal_nombres = self._agregar_campo(formulario, "Nombres", 0, 0)
         self.ent_personal_apellidos = self._agregar_campo(formulario, "Apellidos", 0, 2)
-        self.ent_personal_telefono = self._agregar_campo(formulario, "Teléfono", 1, 0)
+        self.ent_personal_telefono = self._agregar_campo(formulario, "Teléfono (9 dígitos)", 1, 0)
 
         ttk.Label(formulario, text="Área").grid(row=1, column=2, sticky="w", padx=5, pady=3)
         self.combo_area = ttk.Combobox(formulario, values=AREAS, state="readonly", width=27)
@@ -133,14 +139,21 @@ class AplicacionSalud(tk.Tk):
         )
         ttk.Label(
             formulario,
-            text="Los datos clínicos no se muestran en los listados y se pierden al cerrar este prototipo.",
+            text="Los datos clínicos no aparecen en las tablas. Para verlos, elija una cita atendida.",
         ).grid(row=3, column=0, columnspan=4, sticky="w", padx=5, pady=(6, 0))
 
-        reporte = ttk.LabelFrame(pestana, text="Resumen del sistema", padding=12)
-        reporte.pack(fill="x")
-        self.lbl_reporte = ttk.Label(reporte, text="Todavía no hay registros.", justify="left", font=("Arial", 11))
-        self.lbl_reporte.pack(anchor="w")
-        ttk.Button(reporte, text="Actualizar resumen", command=self._actualizar_reporte).pack(anchor="w", pady=(8, 0))
+        consulta = ttk.Frame(formulario)
+        consulta.grid(row=4, column=0, columnspan=4, sticky="w", padx=5, pady=(8, 0))
+        ttk.Label(consulta, text="Cita atendida").pack(side="left")
+        self.combo_cita_atendida = ttk.Combobox(consulta, state="readonly", width=20)
+        self.combo_cita_atendida.pack(side="left", padx=8)
+        ttk.Button(consulta, text="Ver atención", command=self._ver_atencion).pack(side="left")
+
+        reporte = ttk.LabelFrame(pestana, text="Reportes", padding=12)
+        reporte.pack(fill="both", expand=True)
+        self.txt_reporte = tk.Text(reporte, height=12, font=("Consolas", 10), wrap="word")
+        self.txt_reporte.pack(fill="both", expand=True)
+        ttk.Button(reporte, text="Actualizar reportes", command=self._actualizar_reporte).pack(anchor="w", pady=(8, 0))
 
     @staticmethod
     def _agregar_campo(contenedor, texto, fila, columna):
@@ -169,6 +182,10 @@ class AplicacionSalud(tk.Tk):
             entrada.delete(0, tk.END)
 
     def _mostrar_error(self, error):
+        if isinstance(error, KeyError):
+            error = error.args[0]
+        if isinstance(error, OSError):
+            error = f"No se pudo escribir en los archivos TXT: {error}"
         messagebox.showerror("No se pudo completar", str(error), parent=self)
 
     def _registrar_paciente(self):
@@ -182,7 +199,7 @@ class AplicacionSalud(tk.Tk):
             messagebox.showinfo("Registro correcto", f"Paciente registrado: {paciente.codigo}\nHistoria: {paciente.historia_clinica}", parent=self)
             self._limpiar((self.ent_paciente_nombres, self.ent_paciente_apellidos, self.ent_paciente_dni, self.ent_paciente_telefono))
             self._actualizar_listas()
-        except (ValueError, KeyError) as error:
+        except (ValueError, KeyError, OSError) as error:
             self._mostrar_error(error)
 
     def _seleccionar_paciente(self, _evento=None):
@@ -212,8 +229,39 @@ class AplicacionSalud(tk.Tk):
             )
             messagebox.showinfo("Actualización", "Los datos del paciente se actualizaron.", parent=self)
             self._actualizar_listas()
-        except (ValueError, KeyError) as error:
+        except (ValueError, KeyError, OSError) as error:
             self._mostrar_error(error)
+
+    def _buscar_por_dni(self):
+        try:
+            paciente = self.centro.buscar_paciente_por_dni(self.ent_paciente_dni.get())
+        except ValueError as error:
+            self._mostrar_error(error)
+            return
+        if paciente is None:
+            messagebox.showinfo("Búsqueda", "No hay un paciente con ese DNI.", parent=self)
+            return
+        self.tabla_pacientes.selection_set(paciente.codigo)
+        self.tabla_pacientes.see(paciente.codigo)
+        messagebox.showinfo("Búsqueda", f"{paciente.codigo} - {paciente.nombre_completo()}", parent=self)
+
+    def _ver_atencion(self):
+        codigo = self.combo_cita_atendida.get()
+        try:
+            atencion = self.centro.obtener_atencion(codigo)
+        except KeyError as error:
+            self._mostrar_error(error)
+            return
+        cita = self.centro.citas[codigo]
+        messagebox.showinfo(
+            f"Atención de la cita {codigo}",
+            f"Paciente: {cita.paciente.nombre_completo()}\n"
+            f"Fecha: {cita.fecha} {cita.hora}\n\n"
+            f"Síntomas: {atencion.sintomas}\n"
+            f"Diagnóstico: {atencion.diagnostico}\n"
+            f"Indicaciones: {atencion.indicaciones}",
+            parent=self,
+        )
 
     def _registrar_personal(self):
         try:
@@ -226,7 +274,7 @@ class AplicacionSalud(tk.Tk):
             messagebox.showinfo("Registro correcto", f"Personal registrado: {profesional.codigo}", parent=self)
             self._limpiar((self.ent_personal_nombres, self.ent_personal_apellidos, self.ent_personal_telefono))
             self._actualizar_listas()
-        except (ValueError, KeyError) as error:
+        except (ValueError, KeyError, OSError) as error:
             self._mostrar_error(error)
 
     def _programar_cita(self):
@@ -241,7 +289,7 @@ class AplicacionSalud(tk.Tk):
             messagebox.showinfo("Cita programada", f"Se registró la cita {cita.codigo}.", parent=self)
             self.ent_motivo.delete(0, tk.END)
             self._actualizar_listas()
-        except (ValueError, KeyError) as error:
+        except (ValueError, KeyError, OSError) as error:
             self._mostrar_error(error)
 
     def _cancelar_cita(self):
@@ -254,7 +302,7 @@ class AplicacionSalud(tk.Tk):
             self.centro.cancelar_cita(codigo)
             self._actualizar_listas()
             messagebox.showinfo("Cita cancelada", f"La cita {codigo} fue cancelada.", parent=self)
-        except (ValueError, KeyError) as error:
+        except (ValueError, KeyError, OSError) as error:
             self._mostrar_error(error)
 
     def _registrar_atencion(self):
@@ -268,7 +316,7 @@ class AplicacionSalud(tk.Tk):
             messagebox.showinfo("Atención registrada", "La atención quedó asociada a la cita.", parent=self)
             self._limpiar((self.ent_sintomas, self.ent_diagnostico, self.ent_indicaciones))
             self._actualizar_listas()
-        except (ValueError, KeyError) as error:
+        except (ValueError, KeyError, OSError) as error:
             self._mostrar_error(error)
 
     def _actualizar_listas(self):
@@ -278,7 +326,8 @@ class AplicacionSalud(tk.Tk):
 
         self.combo_paciente["values"] = list(self.centro.pacientes.keys())
         self.combo_profesional["values"] = list(self.centro.personal.keys())
-        self.combo_cita_atencion["values"] = self.centro.codigos_citas_programadas()
+        self.combo_cita_atencion["values"] = self.centro.codigos_citas_por_estado("Programada")
+        self.combo_cita_atendida["values"] = self.centro.codigos_citas_por_estado("Atendida")
         self._actualizar_reporte()
 
     @staticmethod
@@ -286,21 +335,15 @@ class AplicacionSalud(tk.Tk):
         for item in tabla.get_children():
             tabla.delete(item)
         for fila in filas:
-            tabla.insert("", tk.END, values=fila)
+            # El código del registro se usa como id de la fila
+            tabla.insert("", tk.END, iid=fila[0], values=fila)
 
     def _actualizar_reporte(self):
-        datos = self.centro.generar_reporte()
-        semanal = self.centro.generar_reporte_semanal()
-        texto = (
-            f"RESUMEN GENERAL\n"
-            f"Pacientes registrados: {datos['Pacientes']}\n"
-            f"Personal registrado: {datos['Personal']}\n"
-            f"Citas programadas: {datos['Programada']}\n"
-            f"Citas atendidas: {datos['Atendida']}\n"
-            f"Citas canceladas: {datos['Cancelada']}\n\n"
-            f"SEMANA ACTUAL ({semanal['Inicio']} al {semanal['Fin']})\n"
-            f"Total de citas: {semanal['Total']}\n"
-            f"Programadas: {semanal['Programada']} | Atendidas: {semanal['Atendida']} | "
-            f"Canceladas: {semanal['Cancelada']}"
-        )
-        self.lbl_reporte.config(text=texto)
+        bloques = []
+        for reporte in self.reportes:
+            lineas = reporte.generar(self.centro)
+            bloques.append(reporte.titulo.upper() + "\n" + "\n".join(lineas))
+        self.txt_reporte.configure(state="normal")
+        self.txt_reporte.delete("1.0", tk.END)
+        self.txt_reporte.insert("1.0", "\n\n".join(bloques))
+        self.txt_reporte.configure(state="disabled")
