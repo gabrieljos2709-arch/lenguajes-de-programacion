@@ -52,7 +52,6 @@ sistema_salud/
   reportes.py               Reporte y sus subclases
   interfaz.py               ventana Tkinter (AplicacionSalud)
 tests/test_sistema.py       pruebas con unittest
-docs/uml/                   diagramas UML (fuente .dot y .png)
 data/                       archivos TXT generados al usar el programa
 ```
 
@@ -80,6 +79,6 @@ Un registro por línea, campos separados por `|`:
 | ISP | `LectorRegistros` y `EscritorRegistros` son interfaces separadas. |
 | DIP | `CentroSalud` recibe el lector y el escritor por constructor; `main.py` decide usar TXT. |
 
-Los diagramas están en `docs/uml/`.
+Los diagramas UML y la explicación de cada principio están en el informe del proyecto.
 
 > Prototipo académico. Usar solo datos ficticios.
