@@ -4,6 +4,12 @@ Aplicación de escritorio en Python y Tkinter para registrar pacientes, personal
 
 Proyecto final del curso **Lenguaje de Programación** – Universidad Privada del Norte – Grupo 8.
 
+| Integrante | Código |
+|---|---|
+| Gabriel Joshua Lluque Rojas | N00537650 |
+| Jeremy Axel Mallqui Ylasaca | N00575091 |
+| Kiara Chavez Mejia | N00526733 |
+
 ## Requisitos
 
 - Python 3.10 o superior (Tkinter ya viene incluido en el instalador de Windows).
