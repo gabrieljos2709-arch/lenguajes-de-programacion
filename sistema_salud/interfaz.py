@@ -13,18 +13,25 @@ NOMBRE_CENTRO = "Puesto de Salud Nuevo Amanecer"
 class AplicacionSalud(tk.Tk):
     """Ventana principal. Recibe el servicio y los reportes ya creados."""
 
-    def __init__(self, centro, reportes, avisos=()):
+    def __init__(self, centro, reportes, avisos=(), usuario=None):
         super().__init__()
         self.title(NOMBRE_CENTRO + " | Sistema de gestión")
         self.geometry("1080x700")
         self.minsize(900, 600)
         self.centro = centro
         self.reportes = reportes
+        self.cerrar_sesion_pedido = False
 
         titulo = ttk.Label(self, text=NOMBRE_CENTRO, font=("Arial", 17, "bold"))
         titulo.pack(pady=(12, 2))
         subtitulo = ttk.Label(self, text="Registro de pacientes, citas y atenciones")
-        subtitulo.pack(pady=(0, 10))
+        subtitulo.pack(pady=(0, 4))
+
+        if usuario:
+            sesion = ttk.Frame(self)
+            sesion.pack(fill="x", padx=12)
+            ttk.Button(sesion, text="Cerrar sesión", command=self._cerrar_sesion).pack(side="right")
+            ttk.Label(sesion, text=f"Sesión: {usuario}").pack(side="right", padx=8)
 
         self.pestanas = ttk.Notebook(self)
         self.pestanas.pack(fill="both", expand=True, padx=12, pady=8)
@@ -180,6 +187,11 @@ class AplicacionSalud(tk.Tk):
     def _limpiar(entradas):
         for entrada in entradas:
             entrada.delete(0, tk.END)
+
+    def _cerrar_sesion(self):
+        if messagebox.askyesno("Cerrar sesión", "¿Desea cerrar la sesión?", parent=self):
+            self.cerrar_sesion_pedido = True
+            self.destroy()
 
     def _mostrar_error(self, error):
         if isinstance(error, KeyError):
