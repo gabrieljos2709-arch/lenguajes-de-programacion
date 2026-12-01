@@ -1,57 +1,72 @@
-"""Reglas principales para administrar pacientes, personal y citas."""
+"""Reglas para administrar pacientes, personal y citas."""
 
-from datetime import date, datetime, timedelta
-from functools import reduce
-
-from sistema_salud.modelos import CitaMedica, FabricaAtencion, Paciente, PersonalSalud
+from sistema_salud.modelos import CitaMedica, FabricaAtencion, Paciente, PersonalSalud, validar_fecha_hora
+from sistema_salud.repositorios import DatosCentro
 from sistema_salud.seguridad import crear_huella_dni
 
 
+def _siguiente_numero(registros):
+    """Siguiente número libre a partir de códigos como PAC-007."""
+    numeros = [int(codigo.split("-")[-1]) for codigo in registros]
+    return max(numeros, default=0) + 1
+
+
 class CentroSalud:
-    """Administra los registros en una única instancia (patrón Singleton)."""
+    """Servicio principal. No sabe si los datos van a memoria o a TXT:
+    recibe un lector y un escritor desde fuera (ver main.py)."""
 
-    _instancia = None
+    def __init__(self, lector, escritor):
+        self._escritor = escritor
+        datos = lector.cargar()
+        self.pacientes = datos.pacientes
+        self.personal = datos.personal
+        self.citas = datos.citas
+        self._contador_pacientes = _siguiente_numero(self.pacientes)
+        self._contador_personal = _siguiente_numero(self.personal)
+        self._contador_citas = _siguiente_numero(self.citas)
 
-    def __new__(cls):
-        if cls._instancia is None:
-            cls._instancia = super().__new__(cls)
-            cls._instancia.pacientes = {}
-            cls._instancia.personal = {}
-            cls._instancia.citas = {}
-            cls._instancia._contador_pacientes = 1
-            cls._instancia._contador_personal = 1
-            cls._instancia._contador_citas = 1
-        return cls._instancia
+    def _guardar(self):
+        self._escritor.guardar(DatosCentro(self.pacientes, self.personal, self.citas))
+
+    # ---------- pacientes ----------
 
     def registrar_paciente(self, nombres, apellidos, dni, telefono):
         huella = crear_huella_dni(dni)
-        if any(p._huella_dni == huella for p in self.pacientes.values()):
+        if any(p.huella_dni == huella for p in self.pacientes.values()):
             raise ValueError("Ya existe un paciente con ese DNI.")
 
         codigo = f"PAC-{self._contador_pacientes:03d}"
         paciente = Paciente(codigo, nombres, apellidos, dni, telefono)
         self.pacientes[codigo] = paciente
         self._contador_pacientes += 1
+        self._guardar()
         return paciente
 
     def actualizar_paciente(self, codigo, nombres, apellidos, telefono, dni=None):
         if codigo not in self.pacientes:
             raise KeyError("No se encontró el paciente seleccionado.")
-
-        paciente = self.pacientes[codigo]
         if dni:
             huella = crear_huella_dni(dni)
             for otro_codigo, otro in self.pacientes.items():
-                if otro_codigo != codigo and otro._huella_dni == huella:
+                if otro_codigo != codigo and otro.huella_dni == huella:
                     raise ValueError("Ese DNI ya pertenece a otro paciente.")
-        paciente.actualizar(nombres, apellidos, telefono, dni)
+        self.pacientes[codigo].actualizar(nombres, apellidos, telefono, dni)
+        self._guardar()
+
+    def buscar_paciente_por_dni(self, dni):
+        return next((p for p in self.pacientes.values() if p.coincide_dni(dni)), None)
+
+    # ---------- personal ----------
 
     def registrar_personal(self, nombres, apellidos, telefono, area):
         codigo = f"PER-{self._contador_personal:03d}"
         profesional = PersonalSalud(codigo, nombres, apellidos, telefono, area)
         self.personal[codigo] = profesional
         self._contador_personal += 1
+        self._guardar()
         return profesional
+
+    # ---------- citas ----------
 
     def programar_cita(self, codigo_paciente, codigo_profesional, fecha, hora, motivo):
         if codigo_paciente not in self.pacientes:
@@ -59,22 +74,14 @@ class CentroSalud:
         if codigo_profesional not in self.personal:
             raise KeyError("Seleccione un profesional registrado.")
 
-        # Normaliza fecha y hora para evitar duplicados por formatos diferentes.
-        try:
-            fecha = datetime.strptime(fecha.strip(), "%Y-%m-%d").date().isoformat()
-            hora = datetime.strptime(hora.strip(), "%H:%M").strftime("%H:%M")
-        except ValueError as error:
-            raise ValueError("Use fecha AAAA-MM-DD y hora HH:MM.") from error
-
+        fecha, hora = validar_fecha_hora(fecha, hora)
         for cita in self.citas.values():
-            mismo_horario = (
-                cita.profesional.codigo == codigo_profesional
-                and cita.fecha == fecha
-                and cita.hora == hora
-                and cita.estado != "Cancelada"
-            )
-            if mismo_horario:
+            if not cita.ocupa_horario(fecha, hora):
+                continue
+            if cita.profesional.codigo == codigo_profesional:
                 raise ValueError("El profesional ya tiene una cita en ese horario.")
+            if cita.paciente.codigo == codigo_paciente:
+                raise ValueError("El paciente ya tiene otra cita en ese horario.")
 
         codigo = f"CIT-{self._contador_citas:03d}"
         cita = CitaMedica(
@@ -87,21 +94,31 @@ class CentroSalud:
         )
         self.citas[codigo] = cita
         self._contador_citas += 1
+        self._guardar()
         return cita
 
     def cancelar_cita(self, codigo):
         if codigo not in self.citas:
             raise KeyError("No se encontró la cita seleccionada.")
         self.citas[codigo].cancelar()
+        self._guardar()
 
     def registrar_atencion(self, codigo_cita, sintomas, diagnostico, indicaciones):
         if codigo_cita not in self.citas:
             raise KeyError("No se encontró la cita seleccionada.")
         atencion = FabricaAtencion.crear(sintomas, diagnostico, indicaciones)
         self.citas[codigo_cita].registrar_atencion(atencion)
+        self._guardar()
         return atencion
 
-    # Programación funcional: transforma, filtra y resume colecciones.
+    def obtener_atencion(self, codigo_cita):
+        cita = self.citas.get(codigo_cita)
+        if cita is None or cita.atencion is None:
+            raise KeyError("Esa cita no tiene una atención registrada.")
+        return cita.atencion
+
+    # ---------- consultas (map / filter) ----------
+
     def listar_pacientes(self):
         return list(map(lambda paciente: paciente.resumen(), self.pacientes.values()))
 
@@ -111,50 +128,5 @@ class CentroSalud:
     def listar_citas(self):
         return list(map(lambda cita: cita.resumen(), self.citas.values()))
 
-    def listar_citas_programadas(self):
-        citas = filter(lambda cita: cita.estado == "Programada", self.citas.values())
-        return list(map(lambda cita: cita.resumen(), citas))
-
-    def codigos_citas_programadas(self):
-        return [cita.codigo for cita in self.citas.values() if cita.estado == "Programada"]
-
-    def generar_reporte(self):
-        cantidades = {"Programada": 0, "Atendida": 0, "Cancelada": 0}
-        resultado = reduce(
-            lambda conteo, cita: {
-                **conteo,
-                cita.estado: conteo[cita.estado] + 1,
-            },
-            self.citas.values(),
-            cantidades,
-        )
-        resultado["Pacientes"] = len(self.pacientes)
-        resultado["Personal"] = len(self.personal)
-        return resultado
-
-    def generar_reporte_semanal(self):
-        """Cuenta las citas cuya fecha está dentro de la semana actual."""
-        hoy = date.today()
-        inicio = hoy - timedelta(days=hoy.weekday())
-        fin = inicio + timedelta(days=6)
-        citas_semana = list(filter(
-            lambda cita: inicio <= date.fromisoformat(cita.fecha) <= fin,
-            self.citas.values(),
-        ))
-        conteo = reduce(
-            lambda total, cita: {
-                **total,
-                cita.estado: total[cita.estado] + 1,
-            },
-            citas_semana,
-            {"Programada": 0, "Atendida": 0, "Cancelada": 0},
-        )
-        conteo["Inicio"] = inicio.isoformat()
-        conteo["Fin"] = fin.isoformat()
-        conteo["Total"] = len(citas_semana)
-        return conteo
-
-    @staticmethod
-    def reiniciar_para_pruebas():
-        """Permite que cada prueba comience con registros vacíos."""
-        CentroSalud._instancia = None
+    def codigos_citas_por_estado(self, estado):
+        return [c.codigo for c in filter(lambda c: c.estado == estado, self.citas.values())]
