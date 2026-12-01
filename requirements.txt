@@ -1,0 +1,2 @@
+# El sistema solo usa la biblioteca estándar de Python (incluye tkinter).
+# Las pruebas usan unittest, que también viene con Python.
