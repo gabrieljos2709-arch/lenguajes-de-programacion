@@ -1,0 +1,12 @@
+digraph "3_LSP" {
+rankdir=BT; nodesep=0.6; ranksep=0.7; fontname="Arial"; labelloc=t; fontsize=16;
+label="LSP - Paciente y PersonalSalud sustituyen a Persona";
+node [shape=plaintext fontname="Arial" fontsize=10]; edge [fontname="Arial" fontsize=9];
+"Persona" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#E8F0FE"><TR><TD><FONT POINT-SIZE='9'>&laquo;abstract&raquo;</FONT><BR/><I>Persona</I></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ codigo: str<BR ALIGN='LEFT'/>- _nombres<BR ALIGN='LEFT'/>- _apellidos<BR ALIGN='LEFT'/>- _telefono<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ nombre_completo()<BR ALIGN='LEFT'/>+ actualizar_datos_personales()<BR ALIGN='LEFT'/>+ descripcion() {abstract}<BR ALIGN='LEFT'/>+ resumen() {abstract}<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"Paciente" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>Paciente</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ historia_clinica<BR ALIGN='LEFT'/>- _huella_dni<BR ALIGN='LEFT'/>- _dni_visible<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ descripcion()<BR ALIGN='LEFT'/>+ resumen()<BR ALIGN='LEFT'/>+ coincide_dni(dni)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"PersonalSalud" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>PersonalSalud</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ area: str<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ descripcion()<BR ALIGN='LEFT'/>+ resumen()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"DirectorioContactos" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>DirectorioContactos</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ generar(centro)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"Paciente" -> "Persona" [arrowhead=onormal];
+"PersonalSalud" -> "Persona" [arrowhead=onormal];
+"DirectorioContactos" -> "Persona" [arrowhead=vee style=dashed label=" usa descripcion() de cualquier Persona "];
+}

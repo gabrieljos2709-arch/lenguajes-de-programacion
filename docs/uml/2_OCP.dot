@@ -1,0 +1,16 @@
+digraph "2_OCP" {
+rankdir=BT; nodesep=0.6; ranksep=0.7; fontname="Arial"; labelloc=t; fontsize=16;
+label="OCP - Nuevos reportes sin modificar la interfaz";
+node [shape=plaintext fontname="Arial" fontsize=10]; edge [fontname="Arial" fontsize=9];
+"AplicacionSalud" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>AplicacionSalud</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- reportes: tuple[Reporte]<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ _actualizar_reporte()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"Reporte" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#E8F0FE"><TR><TD><FONT POINT-SIZE='9'>&laquo;abstract&raquo;</FONT><BR/><I>Reporte</I></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ titulo: str<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ generar(centro): list[str]<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"ReporteGeneral" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>ReporteGeneral</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ generar(centro)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"ReporteSemanal" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>ReporteSemanal</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- _hoy: date<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ generar(centro)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"ReportePorArea" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>ReportePorArea</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ generar(centro)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"DirectorioContactos" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>DirectorioContactos</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ generar(centro)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"AplicacionSalud" -> "Reporte" [arrowhead=vee style=dashed label=" recorre la lista "];
+"ReporteGeneral" -> "Reporte" [arrowhead=onormal];
+"ReporteSemanal" -> "Reporte" [arrowhead=onormal];
+"ReportePorArea" -> "Reporte" [arrowhead=onormal];
+"DirectorioContactos" -> "Reporte" [arrowhead=onormal];
+}

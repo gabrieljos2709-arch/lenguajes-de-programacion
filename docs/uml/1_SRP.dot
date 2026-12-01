@@ -1,0 +1,14 @@
+digraph "1_SRP" {
+rankdir=TB; nodesep=0.6; ranksep=0.7; fontname="Arial"; labelloc=t; fontsize=16;
+label="SRP - Cada clase tiene una sola responsabilidad";
+node [shape=plaintext fontname="Arial" fontsize=10]; edge [fontname="Arial" fontsize=9];
+"AplicacionSalud" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>AplicacionSalud</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- centro<BR ALIGN='LEFT'/>- reportes<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ _registrar_paciente()<BR ALIGN='LEFT'/>+ _programar_cita()<BR ALIGN='LEFT'/>+ _actualizar_reporte()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"CentroSalud" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>CentroSalud</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ pacientes: dict<BR ALIGN='LEFT'/>+ personal: dict<BR ALIGN='LEFT'/>+ citas: dict<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ registrar_paciente()<BR ALIGN='LEFT'/>+ programar_cita()<BR ALIGN='LEFT'/>+ registrar_atencion()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"RepositorioTXT" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>RepositorioTXT</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- carpeta: Path<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ cargar(): DatosCentro<BR ALIGN='LEFT'/>+ guardar(datos)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"Paciente" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>Paciente</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">- _huella_dni<BR ALIGN='LEFT'/>- _dni_visible<BR ALIGN='LEFT'/>+ historia_clinica<BR ALIGN='LEFT'/></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ resumen()<BR ALIGN='LEFT'/>+ coincide_dni(dni)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"seguridad" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><FONT POINT-SIZE='9'>&laquo;módulo&raquo;</FONT><BR/><B>seguridad</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ validar_dni(dni)<BR ALIGN='LEFT'/>+ crear_huella_dni(dni)<BR ALIGN='LEFT'/>+ enmascarar_dni(dni)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"AplicacionSalud" -> "CentroSalud" [arrowhead=vee style=dashed label=" pantallas → reglas "];
+"CentroSalud" -> "RepositorioTXT" [arrowhead=vee style=dashed label=" reglas → archivos "];
+"CentroSalud" -> "Paciente" [arrowhead=vee label=" administra "];
+"Paciente" -> "seguridad" [arrowhead=vee style=dashed label=" protege DNI "];
+}

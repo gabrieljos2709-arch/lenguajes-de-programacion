@@ -1,0 +1,19 @@
+digraph "5_DIP" {
+rankdir=TB; nodesep=0.6; ranksep=0.7; fontname="Arial"; labelloc=t; fontsize=16;
+label="DIP - CentroSalud depende de abstracciones, main.py las inyecta";
+node [shape=plaintext fontname="Arial" fontsize=10]; edge [fontname="Arial" fontsize=9];
+"main" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><FONT POINT-SIZE='9'>&laquo;módulo&raquo;</FONT><BR/><B>main.py</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ main()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"CentroSalud" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>CentroSalud</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ __init__(lector, escritor)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"LectorRegistros" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#E8F0FE"><TR><TD><FONT POINT-SIZE='9'>&laquo;interface&raquo;</FONT><BR/><I>LectorRegistros</I></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ cargar()<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"EscritorRegistros" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#E8F0FE"><TR><TD><FONT POINT-SIZE='9'>&laquo;interface&raquo;</FONT><BR/><I>EscritorRegistros</I></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ guardar(datos)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"RepositorioTXT" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>RepositorioTXT</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ cargar()<BR ALIGN='LEFT'/>+ guardar(datos)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"RepositorioMemoria" [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#FFF8DC"><TR><TD><B>RepositorioMemoria</B></TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT"> </TD></TR><TR><TD ALIGN="LEFT" BALIGN="LEFT">+ cargar()<BR ALIGN='LEFT'/>+ guardar(datos)<BR ALIGN='LEFT'/></TD></TR></TABLE>>];
+"main" -> "RepositorioTXT" [arrowhead=vee style=dashed label=" crea "];
+"main" -> "CentroSalud" [arrowhead=vee style=dashed label=" inyecta el repositorio "];
+"CentroSalud" -> "LectorRegistros" [arrowhead=vee style=dashed label=" depende de "];
+"CentroSalud" -> "EscritorRegistros" [arrowhead=vee style=dashed label=" depende de "];
+"RepositorioTXT" -> "LectorRegistros" [arrowhead=onormal style=dashed];
+"RepositorioTXT" -> "EscritorRegistros" [arrowhead=onormal style=dashed];
+"RepositorioMemoria" -> "LectorRegistros" [arrowhead=onormal style=dashed];
+"RepositorioMemoria" -> "EscritorRegistros" [arrowhead=onormal style=dashed];
+}
