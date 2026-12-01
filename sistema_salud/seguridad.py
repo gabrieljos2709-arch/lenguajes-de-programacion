@@ -1,11 +1,21 @@
-"""Funciones sencillas para validar y proteger el DNI durante la sesión."""
+"""Validación y protección del DNI de los pacientes."""
 
 import hashlib
 import hmac
 import secrets
 
-# La clave cambia al iniciar el programa. El prototipo no guarda datos en disco.
-_CLAVE_SESION = secrets.token_bytes(32)
+# Clave usada para calcular la huella del DNI. El repositorio TXT la reemplaza
+# por la que tiene guardada, así las huellas siguen sirviendo al reiniciar.
+_clave = secrets.token_bytes(32)
+
+
+def generar_clave():
+    return secrets.token_bytes(32)
+
+
+def usar_clave(clave):
+    global _clave
+    _clave = clave
 
 
 def validar_dni(dni):
@@ -17,12 +27,12 @@ def validar_dni(dni):
 
 
 def crear_huella_dni(dni):
-    """Devuelve una huella HMAC para comparar DNI sin guardar el número original."""
+    """Huella HMAC del DNI: sirve para comparar sin guardar el número."""
     dni = validar_dni(dni)
-    return hmac.new(_CLAVE_SESION, dni.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.new(_clave, dni.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def enmascarar_dni(dni):
-    """Muestra solo los últimos cuatro dígitos del DNI."""
+    """Deja visibles solo los últimos cuatro dígitos."""
     dni = validar_dni(dni)
     return "****" + dni[-4:]

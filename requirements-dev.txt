@@ -1,2 +1,0 @@
-# Solo se necesita para ejecutar las pruebas con pytest.
-pytest>=8.0
