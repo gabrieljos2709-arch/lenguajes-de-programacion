@@ -9,6 +9,7 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
+from sistema_salud.autenticacion import RepositorioUsuariosTXT, ServicioAutenticacion
 from sistema_salud.centro_salud import CentroSalud
 from sistema_salud.modelos import CitaMedica, Persona
 from sistema_salud.reportes import DirectorioContactos, ReportePorArea, ReporteSemanal
@@ -180,6 +181,38 @@ class PruebasRepositorioTXT(unittest.TestCase):
         reabierto, repo = self.abrir_centro()
         self.assertEqual(len(reabierto.personal), 1)
         self.assertEqual(len(repo.advertencias), 1)
+
+
+class PruebasInicioSesion(unittest.TestCase):
+    def setUp(self):
+        self._temporal = tempfile.TemporaryDirectory()
+        self.carpeta = Path(self._temporal.name)
+        self.auth = ServicioAutenticacion(RepositorioUsuariosTXT(self.carpeta))
+
+    def tearDown(self):
+        self._temporal.cleanup()
+
+    def test_primer_usuario_y_login(self):
+        self.assertFalse(self.auth.hay_usuarios())
+        self.auth.crear_usuario("Admision", "clave123", "clave123")
+        self.assertTrue(self.auth.iniciar_sesion("admision", "clave123"))
+        self.assertFalse(self.auth.iniciar_sesion("admision", "otra"))
+        self.assertFalse(self.auth.iniciar_sesion("nadie", "clave123"))
+
+    def test_validaciones_al_crear(self):
+        with self.assertRaisesRegex(ValueError, "6 caracteres"):
+            self.auth.crear_usuario("admin", "123", "123")
+        with self.assertRaisesRegex(ValueError, "no coinciden"):
+            self.auth.crear_usuario("admin", "clave123", "clave124")
+        with self.assertRaisesRegex(ValueError, "usuario"):
+            self.auth.crear_usuario("a|b", "clave123", "clave123")
+
+    def test_contrasena_no_se_guarda_y_persiste(self):
+        self.auth.crear_usuario("admin", "clave123", "clave123")
+        contenido = (self.carpeta / "usuarios.txt").read_text(encoding="utf-8")
+        self.assertNotIn("clave123", contenido)
+        reabierto = ServicioAutenticacion(RepositorioUsuariosTXT(self.carpeta))
+        self.assertTrue(reabierto.iniciar_sesion("admin", "clave123"))
 
 
 if __name__ == "__main__":

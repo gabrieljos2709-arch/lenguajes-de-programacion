@@ -29,6 +29,7 @@ python -m unittest discover -s tests -v
 
 ## Funciones
 
+- Inicio de sesión con usuario y contraseña. La primera vez pide crear el usuario administrador. Las contraseñas se guardan con hash PBKDF2 y sal en `usuarios.txt`; después de 3 intentos fallidos el programa se cierra.
 - Registrar y actualizar pacientes. El DNI no se guarda completo: se muestra como `****1234` y se compara con una huella HMAC.
 - Buscar paciente por DNI.
 - Registrar personal de salud (Medicina general, Obstetricia, Tópico).
@@ -44,6 +45,8 @@ main.py                     arma el sistema (repositorio TXT + servicio + ventan
 sistema_salud/
   modelos.py                Persona, Paciente, PersonalSalud, CitaMedica, AtencionMedica
   seguridad.py              validación y huella del DNI
+  autenticacion.py          usuarios y contraseñas (ServicioAutenticacion, RepositorioUsuariosTXT)
+  login.py                  ventana de inicio de sesión
   repositorios.py           LectorRegistros, EscritorRegistros, RepositorioTXT, RepositorioMemoria
   centro_salud.py           reglas del negocio (CentroSalud)
   reportes.py               Reporte y sus subclases
@@ -63,6 +66,7 @@ Un registro por línea, campos separados por `|`:
 | personal.txt | codigo, nombres, apellidos, telefono, area |
 | citas.txt | codigo, cod_paciente, cod_personal, fecha, hora, motivo, estado |
 | atenciones.txt | cod_cita, sintomas, diagnostico, indicaciones |
+| usuarios.txt | usuario, sal, hash_contraseña |
 
 `clave_dni.txt` guarda la clave de la huella del DNI. Los archivos de `data/` no se suben al repositorio (`.gitignore`).
 
